@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Majlis Hari Keluarga Sakag Garasau - Rahum 2025</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const FamilyAttendance = () => {
+            const [attendees, setAttendees] = useState([]);
+            const [currentView, setCurrentView] = useState('checkin');
+            
+            const [step, setStep] = useState(1);
+            const [selectedAncestor, setSelectedAncestor] = useState('');
+            const [selectedParent, setSelectedParent] = useState('');
+            const [customAncestor, setCustomAncestor] = useState('');
+            const [customParent, setCustomParent] = useState('');
+            const [husbandName, setHusbandName] = useState('');
+            const [wifeName, setWifeName] = useState('');
+            const [numChildren, setNumChildren] = useState(0);
+            const [childrenNames, setChildrenNames] = useState([]);
+            const [showForm, setShowForm] = useState(false);
+
+            const familyTree = {
+                'Gampu Gadu & Tubong Garasau': {
+                    generation: 1,
+                    children: {
+                        'Suani Gampu & Rusiah Tuak': { generation: 2 }
+                    }
+                },
+                'Timbalun Garasau & Gondingoi Madian': {
+                    generation: 1,
+                    children: {
+                        'Shaffie & Tulian': { generation: 2 },
+                        'Damie & Gimbun': { generation: 2 },
+                        'Yebeh & Libnu': { generation: 2 },
+                        'Saudek & Rusi': { generation: 2 },
+                        'Ghani & Helen': { generation: 2 }
+                    }
+                },
+                'Gedumpong Binti Garasau & Ladat Bin Galis': {
+                    generation: 1,
+                    children: {
+                        'Gangkoh Binti Ladat': { generation: 2 },
+                        'Enggam Bin Ladat & Salina Binti Gimbot': { generation: 2 }
+                    }
+                },
+                'Sani Bin Garasau & Ramiah Bte Sembuling': {
+                    generation: 1,
+                    children: {
+                        'Salleh Bin Sani & Serimah Bte Serimin': { generation: 2 }
+                    }
+                },
+                'Other Family (Not Listed Above)': {
+                    generation: 1,
+                    children: {
+                        'Enter Custom Parent Names': { generation: 2 }
+                    }
+                }
+            };
+
+            useEffect(() => {
+                const saved = localStorage.getItem('familyAttendanceData');
+                if (saved) setAttendees(JSON.parse(saved));
+            }, []);
+
+            useEffect(() => {
+                localStorage.setItem('familyAttendanceData', JSON.stringify(attendees));
+            }, [attendees]);
+
+            const startAddingMember = () => {
+                setShowForm(true);
+                setStep(1);
+                setSelectedAncestor('');
+                setSelectedParent('');
+                setCustomAncestor('');
+                setCustomParent('');
+                setHusbandName('');
+                setWifeName('');
+                setNumChildren(0);
+                setChildrenNames([]);
+            };
+
+            const cancelForm = () => {
+                setShowForm(false);
+                setStep(1);
+                setSelectedAncestor('');
+                setSelectedParent('');
+                setCustomAncestor('');
+                setCustomParent('');
+                setHusbandName('');
+                setWifeName('');
+                setNumChildren(0);
+                setChildrenNames([]);
+            };
+
+            const handleAncestorSelect = (ancestor) => {
+                setSelectedAncestor(ancestor);
+                setStep(2);
+            };
+
+            const handleParentSelect = (parent) => {
+                setSelectedParent(parent);
+                // If "Other Family" is selected, ask for custom names
+                if (selectedAncestor === 'Other Family (Not Listed Above)' && parent === 'Enter Custom Parent Names') {
+                    setStep(2.5); // Custom input step
+                } else {
+                    setStep(3);
+                }
+            };
+
+            const handleCustomNamesNext = () => {
+                if (customAncestor.trim() && customParent.trim()) {
+                    setSelectedAncestor(customAncestor);
+                    setSelectedParent(customParent);
+                    setStep(3);
+                } else {
+                    alert('Please enter both ancestor and parent names!');
+                }
+            };
+
+            const handleHusbandNext = () => {
+                if (husbandName.trim()) {
+                    setStep(4);
+                } else {
+                    alert('Please enter husband name!');
+                }
+            };
+
+            const handleWifeNext = () => {
+                if (wifeName.trim()) {
+                    setStep(5);
+                } else {
+                    alert('Please enter wife name!');
+                }
+            };
+
+            const handleNumChildrenNext = () => {
+                const num = parseInt(numChildren);
+                if (num >= 0) {
+                    setChildrenNames(Array(num).fill(''));
+                    if (num === 0) {
+                        handleFinalSubmit();
+                    } else {
+                        setStep(6);
+                    }
+                } else {
+                    alert('Please enter number of children!');
+                }
+            };
+
+            const updateChildName = (index, name) => {
+                const updated = [...childrenNames];
+                updated[index] = name;
+                setChildrenNames(updated);
+            };
+
+            const handleFinalSubmit = () => {
+                const timestamp = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+                const date = new Date().toLocaleDateString();
+                const familyId = Date.now();
+
+                const familyMembers = [
+                    {
+                        id: familyId + '-husband',
+                        name: husbandName,
+                        role: 'Husband',
+                        ancestor: selectedAncestor,
+                        parent: selectedParent,
+                        generation: 3,
+                        familyId: familyId,
+                        timestamp: timestamp,
+                        date: date
+                    },
+                    {
+                        id: familyId + '-wife',
+                        name: wifeName,
+                        role: 'Wife',
+                        ancestor: selectedAncestor,
+                        parent: selectedParent,
+                        generation: 3,
+                        familyId: familyId,
+                        timestamp: timestamp,
+                        date: date
+                    }
+                ];
+
+                childrenNames.forEach((childName, index) => {
+                    if (childName.trim()) {
+                        familyMembers.push({
+                            id: familyId + '-child-' + index,
+                            name: childName,
+                            role: 'Child',
+                            ancestor: selectedAncestor,
+                            parent: selectedParent,
+                            generation: 4,
+                            familyId: familyId,
+                            timestamp: timestamp,
+                            date: date
+                        });
+                    }
+                });
+
+                setAttendees([...attendees, ...familyMembers]);
+                cancelForm();
+                alert(`✅ Family of ${husbandName} & ${wifeName} checked in successfully! (${familyMembers.length} members)`);
+            };
+
+            const removeFamily = (familyId) => {
+                if (confirm('Remove this entire family?')) {
+                    setAttendees(attendees.filter(a => a.familyId !== familyId));
+                }
+            };
+
+            const buildFamilyTree = () => {
+                const tree = {};
+                const families = {};
+                
+                attendees.forEach(member => {
+                    if (!families[member.familyId]) {
+                        families[member.familyId] = [];
+                    }
+                    families[member.familyId].push(member);
+                });
+
+                Object.values(families).forEach(family => {
+                    const ancestor = family[0].ancestor;
+                    const parent = family[0].parent;
+                    
+                    if (!tree[ancestor]) {
+                        tree[ancestor] = {};
+                    }
+                    if (!tree[ancestor][parent]) {
+                        tree[ancestor][parent] = [];
+                    }
+                    tree[ancestor][parent].push(family);
+                });
+
+                return tree;
+            };
+
+            const exportAttendance = () => {
+                const data = attendees.map(a => 
+                    `${a.name},${a.role},${a.ancestor},${a.parent},${a.timestamp}`
+                ).join('\n');
+                const blob = new Blob([`Name,Role,Ancestor,Parent,Time\n${data}`], { type: 'text/csv' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `family-attendance-${new Date().toLocaleDateString()}.csv`;
+                a.click();
+            };
+
+            const resetAll = () => {
+                if (confirm('⚠️ Delete all attendance data?')) {
+                    setAttendees([]);
+                    localStorage.removeItem('familyAttendanceData');
+                }
+            };
+
+            const tree = buildFamilyTree();
+            const uniqueFamilies = [...new Set(attendees.map(a => a.familyId))];
+
+            return (
+                <div className="min-h-screen bg-gradient-to-br from-orange-50 via-yellow-50 to-pink-50 p-4">
+                    <div className="max-w-4xl mx-auto">
+                        {/* Header */}
+                        <div className="bg-gradient-to-r from-orange-400 via-red-400 to-pink-400 rounded-3xl shadow-2xl p-8 mb-6 text-center">
+                            <h1 className="text-4xl md:text-5xl font-bold text-white mb-3 drop-shadow-lg">
+                                👨‍👩‍👧‍👦 Majlis Hari Keluarga Sakag Garasau - Rahum 2025
+                            </h1>
+                            <p className="text-2xl text-white drop-shadow">Attendance Check-In</p>
+                            <div className="mt-4 text-3xl font-bold text-white bg-white bg-opacity-30 rounded-xl py-2 px-4 inline-block">
+                                {uniqueFamilies.length} Families • {attendees.length} Members
+                            </div>
+                        </div>
+
+                        {/* Navigation */}
+                        <div className="flex gap-3 mb-6">
+                            <button
+                                onClick={() => setCurrentView('checkin')}
+                                className={`flex-1 py-6 rounded-2xl font-bold text-2xl transition shadow-lg ${
+                                    currentView === 'checkin' 
+                                        ? 'bg-gradient-to-r from-green-500 to-emerald-600 text-white scale-105' 
+                                        : 'bg-white text-gray-700 hover:bg-gray-50'
+                                }`}
+                            >
+                                ✅ Check-In
+                            </button>
+                            <button
+                                onClick={() => setCurrentView('tree')}
+                                className={`flex-1 py-6 rounded-2xl font-bold text-2xl transition shadow-lg ${
+                                    currentView === 'tree' 
+                                        ? 'bg-gradient-to-r from-blue-500 to-purple-600 text-white scale-105' 
+                                        : 'bg-white text-gray-700 hover:bg-gray-50'
+                                }`}
+                            >
+                                🌳 Tree
+                            </button>
+                        </div>
+
+                        {/* Check-In View */}
+                        {currentView === 'checkin' && (
+                            <div className="bg-white rounded-3xl shadow-2xl p-8">
+                                
+                                {!showForm ? (
+                                    <>
+                                        <button
+                                            onClick={startAddingMember}
+                                            className="w-full bg-gradient-to-r from-green-500 to-emerald-600 text-white py-8 rounded-2xl text-3xl font-bold hover:from-green-600 hover:to-emerald-700 transition shadow-lg mb-8"
+                                        >
+                                            ➕ Add Family
+                                        </button>
+
+                                        {uniqueFamilies.length > 0 && (
+                                            <>
+                                                <h3 className="text-3xl font-bold mb-4 text-gray-800">Families Present:</h3>
+                                                <div className="space-y-4">
+                                                    {uniqueFamilies.map(familyId => {
+                                                        const family = attendees.filter(a => a.familyId === familyId);
+                                                        const husband = family.find(m => m.role === 'Husband');
+                                                        const wife = family.find(m => m.role === 'Wife');
+                                                        const children = family.filter(m => m.role === 'Child');
+                                                        
+                                                        return (
+                                                            <div key={familyId} className="bg-gradient-to-r from-orange-50 to-pink-50 p-6 rounded-2xl border-l-4 border-orange-500 shadow-md">
+                                                                <div className="flex justify-between items-start">
+                                                                    <div className="flex-1">
+                                                                        <div className="text-2xl font-bold text-gray-800 mb-2">
+                                                                            👨‍👩‍👧‍👦 {husband?.name} & {wife?.name}
+                                                                        </div>
+                                                                        <div className="text-lg text-gray-600 mb-2">
+                                                                            From: {husband?.parent}
+                                                                        </div>
+                                                                        {children.length > 0 && (
+                                                                            <div className="text-md text-gray-600 mt-2">
+                                                                                Children: {children.map(c => c.name).join(', ')}
+                                                                            </div>
+                                                                        )}
+                                                                        <div className="text-sm text-gray-500 mt-2">
+                                                                            ⏰ {husband?.timestamp} • Total: {family.length} members
+                                                                        </div>
+                                                                    </div>
+                                                                    <button
+                                                                        onClick={() => removeFamily(familyId)}
+                                                                        className="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 ml-4"
+                                                                    >
+                                                                        🗑️
+                                                                    </button>
+                                                                </div>
+                                                            </div>
+                                                        );
+                                                    })}
+                                                </div>
+
+                                                <button
+                                                    onClick={resetAll}
+                                                    className="w-full mt-6 bg-red-600 text-white py-4 rounded-xl text-xl font-bold hover:bg-red-700 transition shadow-lg"
+                                                >
+                                                    🗑️ Clear All Data
+                                                </button>
+                                            </>
+                                        )}
+                                    </>
+                                ) : (
+                                    <>
+                                        {/* Step 1: Choose Ancestor */}
+                                        {step === 1 && (
+                                            <div>
+                                                <h2 className="text-3xl font-bold mb-6 text-gray-800">
+                                                    Step 1: Choose Your Ancestor
+                                                </h2>
+                                                <div className="space-y-4">
+                                                    {Object.keys(familyTree).map(ancestor => (
+                                                        <button
+                                                            key={ancestor}
+                                                            onClick={() => handleAncestorSelect(ancestor)}
+                                                            className="w-full bg-gradient-to-r from-blue-100 to-purple-100 hover:from-blue-200 hover:to-purple-200 p-6 rounded-2xl text-left transition shadow-lg border-2 border-blue-300"
+                                                        >
+                                                            <div className="text-2xl font-bold text-blue-900">
+                                                                🌳 {ancestor}
+                                                            </div>
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                                <button
+                                                    onClick={cancelForm}
+                                                    className="w-full mt-6 bg-gray-300 text-gray-700 py-4 rounded-xl text-xl font-bold hover:bg-gray-400 transition"
+                                                >
+                                                    ❌ Cancel
+                                                </button>
+                                            </div>
+                                        )}
+
+                                        {/* Step 2: Choose Parent */}
+                                        {step === 2 && (
+                                            <div>
+                                                <div className="bg-gradient-to-r from-blue-50 to-purple-50 p-4 rounded-xl mb-6">
+                                                    <div className="text-lg text-gray-600">Selected Ancestor:</div>
+                                                    <div className="text-2xl font-bold text-blue-900">
+                                                        🌳 {selectedAncestor}
+                                                    </div>
+                                                </div>
+                                                <h2 className="text-3xl font-bold mb-6 text-gray-800">
+                                                    {selectedAncestor === 'Other Family (Not Listed Above)' 
+                                                        ? 'Step 2: Click to Enter Custom Names' 
+                                                        : 'Step 2: Choose Your Parent'}
+                                                </h2>
+                                                <div className="space-y-4">
+                                                    {Object.keys(familyTree[selectedAncestor].children).map(parent => (
+                                                        <button
+                                                            key={parent}
+                                                            onClick={() => handleParentSelect(parent)}
+                                                            className="w-full bg-gradient-to-r from-purple-100 to-pink-100 hover:from-purple-200 hover:to-pink-200 p-6 rounded-2xl text-left transition shadow-lg border-2 border-purple-300"
+                                                        >
+                                                            <div className="text-2xl font-bold text-purple-900">
+                                                                {parent === 'Enter Custom Parent Names' ? '✏️ ' : '👥 '}{parent}
+                                                            </div>
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                                <button
+                                                    onClick={() => setStep(1)}
+                                                    className="w-full mt-6 bg-gray-300 text-gray-700 py-4 rounded-xl text-xl font-bold hover:bg-gray-400 transition"
+                                                >
+                                                    ⬅️ Back
+                                                </button>
+                                            </div>
+                                        )}
+
+                                        {/* Step 2.5: Enter Custom Ancestor & Parent Names */}
+                                        {step === 2.5 && (
+                                            <div>
+                                                <h2 className="text-3xl font-bold mb-6 text-gray-800">
+                                                    Enter Family Information
+                                                </h2>
+                                                <div className="space-y-6">
+                                                    <div>
+                                                        <label className="block text-xl font-semibold text-gray-700 mb-3">
+                                                            Ancestor Names:
+                                                        </label>
+                                                        <input
+                                                            type="text"
+                                                            placeholder="e.g., John Bin Ahmad & Mary Bte Ibrahim"
+                                                            value={customAncestor}
+                                                            onChange={(e) => setCustomAncestor(e.target.value)}
+                                                            className="w-full px-6 py-6 border-4 border-gray-300 rounded-2xl text-2xl focus:ring-4 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                                                            autoFocus
+                                                        />
+                                                    </div>
+                                                    <div>
+                                                        <label className="block text-xl font-semibold text-gray-700 mb-3">
+                                                            Your Parent Names:
+                                                        </label>
+                                                        <input
+                                                            type="text"
+                                                            placeholder="e.g., David Bin John & Sarah Bte Ali"
+                                                            value={customParent}
+                                                            onChange={(e) => setCustomParent(e.target.value)}
+                                                            className="w-full px-6 py-6 border-4 border-gray-300 rounded-2xl text-2xl focus:ring-4 focus:ring-purple-500 focus:border-purple-500 outline-none"
+                                                        />
+                                                    </div>
+                                                </div>
+                                                <div className="space-y-3 mt-6">
+                                                    <button
+                                                        onClick={handleCustomNamesNext}
+                                                        className="w-full bg-gradient-to-r from-blue-500 to-purple-600 text-white py-6 rounded-2xl text-2xl font-bold hover:from-blue-600 hover:to-purple-700 transition shadow-lg"
+                                                    >
+                                                        Next ➡️
+                                                    </button>
+                                                    <button
+                                                        onClick={() => setStep(2)}
+                                                        className="w-full bg-gray-300 text-gray-700 py-4 rounded-xl text-xl font-bold hover:bg-gray-400 transition"
+                                                    >
+                                                        ⬅️ Back
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {/* Step 3: Enter Husband Name */}
+                                        {step === 3 && (
+                                            <div>
+                                                <div className="bg-gradient-to-r from-blue-50 to-purple-50 p-6 rounded-xl mb-6">
+                                                    <div className="text-lg text-gray-600 mb-2">Your Family Line:</div>
+                                                    <div className="text-xl font-bold text-blue-900 mb-1">
+                                                        🌳 {selectedAncestor}
+                                                    </div>
+                                                    <div className="text-xl font-bold text-purple-900">
+                                                        👥 {selectedParent}
+                                                    </div>
+                                                </div>
+                                                <h2 className="text-3xl font-bold mb-6 text-gray-800">
+                                                    Step 3: Husband Name
+                                                </h2>
+                                                <input
+                                                    type="text"
+                                                    placeholder="Enter husband's full name"
+                                                    value={husbandName}
+                                                    onChange={(e) => setHusbandName(e.target.value)}
+                                                    className="w-full px-6 py-6 border-4 border-gray-300 rounded-2xl text-2xl focus:ring-4 focus:ring-green-500 focus:border-green-500 outline-none mb-6"
+                                                    autoFocus
+                                                />
+                                                <div className="space-y-3">
+                                                    <button
+                                                        onClick={handleHusbandNext}
+                                                        className="w-full bg-gradient-to-r from-green-500 to-emerald-600 text-white py-6 rounded-2xl text-2xl font-bold hover:from-green-600 hover:to-emerald-700 transition shadow-lg"
+                                                    >
+                                                        Next ➡️
+                                                    </button>
+                                                    <button
+                                                        onClick={() => setStep(2)}
+                                                        className="w-full bg-gray-300 text-gray-700 py-4 rounded-xl text-xl font-bold hover:bg-gray-400 transition"
+                                                    >
+                                                        ⬅️ Back
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {/* Step 4: Enter Wife Name */}
+                                        {step === 4 && (
+                                            <div>
+                                                <div className="bg-gradient-to-r from-green-50 to-emerald-50 p-4 rounded-xl mb-6">
+                                                    <div className="text-lg text-gray-600">Husband:</div>
+                                                    <div className="text-2xl font-bold text-green-900">
+                                                        👨 {husbandName}
+                                                    </div>
+                                                </div>
+                                                <h2 className="text-3xl font-bold mb-6 text-gray-800">
+                                                    Step 4: Wife Name
+                                                </h2>
+                                                <input
+                                                    type="text"
+                                                    placeholder="Enter wife's full name"
+                                                    value={wifeName}
+                                                    onChange={(e) => setWifeName(e.target.value)}
+                                                    className="w-full px-6 py-6 border-4 border-gray-300 rounded-2xl text-2xl focus:ring-4 focus:ring-pink-500 focus:border-pink-500 outline-none mb-6"
+                                                    autoFocus
+                                                />
+                                                <div className="space-y-3">
+                                                    <button
+                                                        onClick={handleWifeNext}
+                                                        className="w-full bg-gradient-to-r from-pink-500 to-rose-600 text-white py-6 rounded-2xl text-2xl font-bold hover:from-pink-600 hover:to-rose-700 transition shadow-lg"
+                                                    >
+                                                        Next ➡️
+                                                    </button>
+                                                    <button
+                                                        onClick={() => setStep(3)}
+                                                        className="w-full bg-gray-300 text-gray-700 py-4 rounded-xl text-xl font-bold hover:bg-gray-400 transition"
+                                                    >
+                                                        ⬅️ Back
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {/* Step 5: Number of Children */}
+                                        {step === 5 && (
+                                            <div>
+                                                <div className="bg-gradient-to-r from-orange-50 to-pink-50 p-6 rounded-xl mb-6">
+                                                    <div className="text-lg text-gray-600 mb-2">Parents:</div>
+                                                    <div className="text-xl font-bold text-gray-800">
+                                                        👨 {husbandName} & 👩 {wifeName}
+                                                    </div>
+                                                </div>
+                                                <h2 className="text-3xl font-bold mb-6 text-gray-800">
+                                                    Step 5: How many children?
+                                                </h2>
+                                                <input
+                                                    type="number"
+                                                    min="0"
+                                                    max="20"
+                                                    placeholder="Enter number of children"
+                                                    value={numChildren}
+                                                    onChange={(e) => setNumChildren(e.target.value)}
+                                                    className="w-full px-6 py-6 border-4 border-gray-300 rounded-2xl text-2xl focus:ring-4 focus:ring-blue-500 focus:border-blue-500 outline-none mb-6"
+                                                    autoFocus
+                                                />
+                                                <div className="space-y-3">
+                                                    <button
+                                                        onClick={handleNumChildrenNext}
+                                                        className="w-full bg-gradient-to-r from-blue-500 to-indigo-600 text-white py-6 rounded-2xl text-2xl font-bold hover:from-blue-600 hover:to-indigo-700 transition shadow-lg"
+                                                    >
+                                                        {numChildren == 0 ? '✅ Finish' : 'Next ➡️'}
+                                                    </button>
+                                                    <button
+                                                        onClick={() => setStep(4)}
+                                                        className="w-full bg-gray-300 text-gray-700 py-4 rounded-xl text-xl font-bold hover:bg-gray-400 transition"
+                                                    >
+                                                        ⬅️ Back
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {/* Step 6: Enter Children Names */}
+                                        {step === 6 && (
+                                            <div>
+                                                <div className="bg-gradient-to-r from-orange-50 to-pink-50 p-6 rounded-xl mb-6">
+                                                    <div className="text-lg text-gray-600 mb-2">Parents:</div>
+                                                    <div className="text-xl font-bold text-gray-800">
+                                                        👨 {husbandName} & 👩 {wifeName}
+                                                    </div>
+                                                    <div className="text-lg text-gray-600 mt-2">
+                                                        {numChildren} Children
+                                                    </div>
+                                                </div>
+                                                <h2 className="text-3xl font-bold mb-6 text-gray-800">
+                                                    Step 6: Enter Children Names
+                                                </h2>
+                                                <div className="space-y-4 mb-6">
+                                                    {childrenNames.map((name, index) => (
+                                                        <div key={index}>
+                                                            <label className="block text-lg font-semibold text-gray-700 mb-2">
+                                                                Child {index + 1}:
+                                                            </label>
+                                                            <input
+                                                                type="text"
+                                                                placeholder={`Enter child ${index + 1} name`}
+                                                                value={name}
+                                                                onChange={(e) => updateChildName(index, e.target.value)}
+                                                                className="w-full px-6 py-4 border-4 border-gray-300 rounded-xl text-xl focus:ring-4 focus:ring-yellow-500 focus:border-yellow-500 outline-none"
+                                                            />
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                                <div className="space-y-3">
+                                                    <button
+                                                        onClick={handleFinalSubmit}
+                                                        className="w-full bg-gradient-to-r from-green-500 to-emerald-600 text-white py-6 rounded-2xl text-2xl font-bold hover:from-green-600 hover:to-emerald-700 transition shadow-lg"
+                                                    >
+                                                        ✅ Check In Family
+                                                    </button>
+                                                    <button
+                                                        onClick={() => setStep(5)}
+                                                        className="w-full bg-gray-300 text-gray-700 py-4 rounded-xl text-xl font-bold hover:bg-gray-400 transition"
+                                                    >
+                                                        ⬅️ Back
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        )}
+                                    </>
+                                )}
+                            </div>
+                        )}
+
+                        {/* Family Tree View */}
+                        {currentView === 'tree' && (
+                            <div className="bg-white rounded-3xl shadow-2xl p-8">
+                                <div className="flex justify-between items-center mb-8 flex-wrap gap-4">
+                                    <h2 className="text-4xl font-bold text-gray-800">🌳 Family Tree</h2>
+                                    <div className="flex gap-3">
+                                        <button
+                                            onClick={exportAttendance}
+                                            className="bg-gradient-to-r from-green-500 to-emerald-600 text-white px-6 py-3 rounded-xl text-xl font-bold hover:from-green-600 hover:to-emerald-700 transition shadow-lg"
+                                        >
+                                            📥 Export
+                                        </button>
+                                        <button
+                                            onClick={() => window.print()}
+                                            className="bg-gradient-to-r from-blue-500 to-indigo-600 text-white px-6 py-3 rounded-xl text-xl font-bold hover:from-blue-600 hover:to-indigo-700 transition shadow-lg"
+                                        >
+                                            🖨️ Print
+                                        </button>
+                                    </div>
+                                </div>
+
+                                {Object.keys(tree).length === 0 ? (
+                                    <div className="text-center py-20 text-gray-500">
+                                        <div className="text-8xl mb-6">🌳</div>
+                                        <p className="text-3xl">No families yet</p>
+                                        <p className="text-xl mt-4">Go to Check-In to add families</p>
+                                    </div>
+                                ) : (
+                                    <div className="space-y-10">
+                                        {Object.entries(tree).map(([ancestor, parents]) => (
+                                            <div key={ancestor} className="border-l-8 border-blue-600 pl-8 bg-gradient-to-r from-blue-50 to-purple-50 rounded-2xl p-6">
+                                                <div className="mb-6">
+                                                    <div className="text-4xl font-bold text-blue-900 mb-2">
+                                                        🌳 {ancestor}
+                                                    </div>
+                                                    <div className="text-xl text-blue-700">
+                                                        Generation 1 • Ancestor
+                                                    </div>
+                                                </div>
+                                                
+                                                {Object.entries(parents).map(([parent, families]) => (
+                                                    <div key={parent} className="ml-6 mb-6 border-l-6 border-purple-500 pl-6 bg-gradient-to-r from-purple-50 to-pink-50 rounded-xl p-4">
+                                                        <div className="text-3xl font-bold text-purple-900 mb-4">
+                                                            👥 {parent}
+                                                        </div>
+                                                        <div className="text-lg text-purple-700 mb-4">
+                                                            Generation 2 • {families.length} families
+                                                        </div>
+                                                        
+                                                        <div className="space-y-6">
+                                                            {families.map(family => {
+                                                                const husband = family.find(m => m.role === 'Husband');
+                                                                const wife = family.find(m => m.role === 'Wife');
+                                                                const children = family.filter(m => m.role === 'Child');
+                                                                
+                                                                return (
+                                                                    <div key={family[0].familyId} className="bg-white p-5 rounded-xl border-l-4 border-orange-500 shadow-md">
+                                                                        <div className="text-2xl font-bold text-gray-800 mb-2">
+                                                                            👨‍👩‍👧‍👦 {husband?.name} & {wife?.name}
+                                                                        </div>
+                                                                        <div className="text-lg text-gray-600 mb-2">
+                                                                            Generation 3 • ⏰ {husband?.timestamp}
+                                                                        </div>
+                                                                        {children.length > 0 && (
+                                                                            <div className="mt-3 pl-4 border-l-2 border-yellow-400">
+                                                                                <div className="text-md font-semibold text-gray-700 mb-2">
+                                                                                    Children (Gen 4):
+                                                                                </div>
+                                                                                <div className="space-y-1">
+                                                                                    {children.map(child => (
+                                                                                        <div key={child.id} className="text-lg text-gray-600">
+                                                                                            👶 {child.name}
+                                                                                        </div>
+                                                                                    ))}
+                                                                                </div>
+                                                                            </div>
+                                                                        )}
+                                                                    </div>
+                                                                );
+                                                            })}
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+
+                                <div className="mt-8 bg-gradient-to-r from-orange-100 via-pink-100 to-purple-100 rounded-2xl p-6">
+                                    <div className="text-center">
+                                        <div className="text-3xl font-bold text-gray-800 mb-2">
+                                            Total: {uniqueFamilies.length} Families • {attendees.length} Members
+                                        </div>
+                                        <div className="text-xl text-gray-600">
+                                            {Object.keys(tree).length} Ancestor Line{Object.keys(tree).length !== 1 ? 's' : ''}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    <style>{`
+                        @media print {
+                            body { background: white !important; }
+                            button { display: none !important; }
+                        }
+                    `}</style>
+                </div>
+            );
+        };
+
+        ReactDOM.render(<FamilyAttendance />, document.getElementById('root'));
+    </script>
+</body>
+</html>
